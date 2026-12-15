@@ -1,0 +1,83 @@
+# Local stack for OpsPulse.
+#   docker compose up --build              -> app without the LLM (AI answers use rule-based fallback)
+#   docker compose --profile ai up --build -> also runs Ollama and pulls llama3.2:1b (~1.3 GB)
+# Open http://localhost:3000
+
+name: opspulse
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: opspulse
+      POSTGRES_PASSWORD: opspulse-local-only
+      POSTGRES_DB: opspulse
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opspulse -d opspulse"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DB_HOST: postgres
+      DB_USER: opspulse
+      DB_PASSWORD: opspulse-local-only
+      DB_NAME: opspulse
+      DB_SSLMODE: disable
+      DEPLOY_API_TOKEN: local-dev-token
+      CHECK_INTERVAL: 20s
+      FAIL_THRESHOLD: "3"
+      SEED_DEMO: "true"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ai-service:
+    build: ./ai-service
+    environment:
+      BACKEND_URL: http://backend:8080
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: llama3.2:1b
+    ports:
+      - "5000:5000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8080
+      AI_SERVICE_URL: http://ai-service:5000
+    ports:
+      - "3000:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    volumes:
+      - ollama:/root/.ollama
+
+  ollama-pull:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    command: ["pull", "llama3.2:1b"]
+    depends_on:
+      - ollama
+    restart: on-failure
+
+volumes:
+  pgdata:
+  ollama:

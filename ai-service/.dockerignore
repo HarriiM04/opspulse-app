@@ -1,0 +1,6 @@
+test_app.py
+.venv
+__pycache__
+.pytest_cache
+Dockerfile
+.dockerignore
