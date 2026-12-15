@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpsPulse Architecture Diagram</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-text: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 22px; }
+    .subtitle { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+    .pill { padding: 4px 8px; border-radius: 6px; font-weight: 600; border: 1px solid; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .diagram-wrap { overflow-x: auto; }
+    .hidden { display: none; }
+    .node-box { cursor: pointer; transition: filter 0.15s ease; }
+    .node-box:hover { filter: brightness(0.96); }
+    .node-selected { stroke-width: 3.5px !important; filter: drop-shadow(0 0 6px rgba(37, 99, 235, 0.55)); }
+    .label-cap {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .info-title { margin: 4px 0 8px; font-size: 18px; }
+    .info-summary { margin: 0 0 12px; font-size: 14px; }
+    .info-list { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
+    .info-list li { margin-bottom: 6px; }
+    .pitch {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>OpsPulse Architecture Explorer</h1>
+        <p class="subtitle">Switch tabs for each story, or click any colored component to read what it does.</p>
+      </div>
+      <div class="legend">
+        <span class="pill" style="background:#FFEDD5;color:#7C2D12;border-color:#EA580C;">AWS Edge &amp; Net</span>
+        <span class="pill" style="background:#DBEAFE;color:#1E3A8A;border-color:#1D4ED8;">CI / GitOps</span>
+        <span class="pill" style="background:#FEF3C7;color:#78350F;border-color:#D97706;">App Workloads</span>
+        <span class="pill" style="background:#E0E7FF;color:#1E1B4B;border-color:#4338CA;">EKS Platform</span>
+        <span class="pill" style="background:#CCFBF1;color:#134E4A;border-color:#0D9488;">Database</span>
+        <span class="pill" style="background:#DCFCE7;color:#14532D;border-color:#16A34A;">Monitoring</span>
+        <span class="pill" style="background:#FEE2E2;color:#7F1D1D;border-color:#DC2626;">IAM &amp; Secrets</span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="big" onclick="switchTab('big')">1. Big Picture</button>
+      <button class="tab-btn" data-tab="runtime" onclick="switchTab('runtime')">2. Live Traffic &amp; 60s Checks</button>
+      <button class="tab-btn" data-tab="cicd" onclick="switchTab('cicd')">3. CI/CD &amp; GitOps Delivery</button>
+      <button class="tab-btn" data-tab="iam" onclick="switchTab('iam')">4. IAM, Secrets &amp; Monitoring</button>
+    </div>
+
+    <div class="grid">
+      <div class="card diagram-wrap">
+        <!-- TAB 1: BIG PICTURE -->
+        <div id="panel-big" class="tab-panel">
+          <svg viewBox="0 0 860 560" style="width:100%;min-width:680px;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="m-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" /></marker>
+              <marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8" /></marker>
+              <marker id="m-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#EA580C" /></marker>
+              <marker id="m-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0D9488" /></marker>
+              <marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A" /></marker>
+              <marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626" /></marker>
+            </defs>
+
+            <rect x="14" y="10" width="832" height="106" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" />
+            <text x="28" y="31" font-size="13" font-weight="700" fill="#1E3A8A">1. Code &amp; Delivery Pipeline (GitHub)</text>
+
+            <g class="node-box" data-info="dev">
+              <rect x="28" y="44" width="120" height="58" rx="28" fill="#F1F5F9" stroke="#475569" stroke-width="2" />
+              <text x="88" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="#1E293B">Developer</text>
+              <text x="88" y="88" text-anchor="middle" font-size="12" fill="#475569">Pushes code</text>
+            </g>
+            <g class="node-box" data-info="appRepo">
+              <rect x="176" y="44" width="160" height="58" rx="10" fill="#1E293B" stroke="#0F172A" stroke-width="2" />
+              <text x="256" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">opspulse-app</text>
+              <text x="256" y="88" text-anchor="middle" font-size="12" fill="#CBD5E1">Go · React · Flask</text>
+            </g>
+            <g class="node-box" data-info="gha">
+              <rect x="368" y="42" width="224" height="62" rx="10" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2" />
+              <text x="480" y="67" text-anchor="middle" font-size="13" font-weight="700" fill="#1E3A8A">GitHub Actions CI</text>
+              <text x="480" y="86" text-anchor="middle" font-size="12" fill="#1E40AF">Gitleaks · Tests · Trivy · Build</text>
+            </g>
+            <g class="node-box" data-info="gitops">
+              <rect x="626" y="44" width="204" height="58" rx="10" fill="#1E293B" stroke="#0F172A" stroke-width="2" />
+              <text x="728" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">opspulse-gitops</text>
+              <text x="728" y="88" text-anchor="middle" font-size="12" fill="#CBD5E1">Helm values &amp; image tags</text>
+            </g>
+
+            <line x1="148" y1="73" x2="174" y2="73" stroke="#475569" stroke-width="2" marker-end="url(#m-dark)" />
+            <line x1="336" y1="73" x2="366" y2="73" stroke="#1D4ED8" stroke-width="2" marker-end="url(#m-blue)" />
+            <line x1="592" y1="73" x2="624" y2="73" stroke="#1D4ED8" stroke-width="2" marker-end="url(#m-blue)" />
+
+            <rect x="14" y="132" width="832" height="92" rx="12" fill="#FFF7ED" stroke="#EA580C" stroke-width="2" />
+            <text x="28" y="153" font-size="13" font-weight="700" fill="#7C2D12">2. AWS Edge &amp; Regional Services (Outside VPC)</text>
+
+            <g class="node-box" data-info="browser">
+              <rect x="28" y="162" width="128" height="52" rx="24" fill="#F1F5F9" stroke="#475569" stroke-width="2" />
+              <text x="92" y="185" text-anchor="middle" font-size="13" font-weight="700" fill="#1E293B">User Browser</text>
+              <text x="92" y="203" text-anchor="middle" font-size="12" fill="#475569">HTTPS User</text>
+            </g>
+            <g class="node-box" data-info="cf">
+              <rect x="184" y="162" width="184" height="52" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="2" />
+              <text x="276" y="185" text-anchor="middle" font-size="13" font-weight="700" fill="#7C2D12">CloudFront + ACM</text>
+              <text x="276" y="203" text-anchor="middle" font-size="12" fill="#9A3412">Global CDN &amp; TLS Cert</text>
+            </g>
+            <g class="node-box" data-info="ecr">
+              <rect x="400" y="162" width="192" height="52" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="2" />
+              <text x="496" y="185" text-anchor="middle" font-size="13" font-weight="700" fill="#7C2D12">Amazon ECR</text>
+              <text x="496" y="203" text-anchor="middle" font-size="12" fill="#9A3412">Docker Images (via OIDC)</text>
+            </g>
+            <g class="node-box" data-info="sm">
+              <rect x="626" y="162" width="204" height="52" rx="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="2" />
+              <text x="728" y="185" text-anchor="middle" font-size="13" font-weight="700" fill="#7F1D1D">AWS Secrets Manager</text>
+              <text x="728" y="203" text-anchor="middle" font-size="12" fill="#991B1B">opspulse/* DB &amp; Tokens</text>
+            </g>
+
+            <line x1="156" y1="188" x2="182" y2="188" stroke="#475569" stroke-width="2" marker-end="url(#m-dark)" />
+            <line x1="496" y1="104" x2="496" y2="160" stroke="#1D4ED8" stroke-width="2" marker-end="url(#m-blue)" />
+            <path d="M 412 104 C 412 135, 310 135, 310 160" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#m-blue)" />
+
+            <rect x="14" y="240" width="832" height="308" rx="12" fill="#F8FAFC" stroke="#64748B" stroke-width="2" />
+            <text x="28" y="261" font-size="13" font-weight="700" fill="#334155">3. AWS VPC (2 Availability Zones)</text>
+
+            <rect x="28" y="274" width="184" height="258" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5" />
+            <text x="40" y="294" font-size="12" font-weight="700" fill="#92400E">Public Subnets</text>
+
+            <g class="node-box" data-info="alb">
+              <rect x="40" y="308" width="160" height="62" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="2" />
+              <text x="120" y="335" text-anchor="middle" font-size="13" font-weight="700" fill="#7C2D12">ALB</text>
+              <text x="120" y="354" text-anchor="middle" font-size="12" fill="#9A3412">Routes / , /api , /api/ai</text>
+            </g>
+            <g class="node-box" data-info="nat">
+              <rect x="40" y="392" width="160" height="58" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="2" />
+              <text x="120" y="417" text-anchor="middle" font-size="13" font-weight="700" fill="#7C2D12">NAT Gateway</text>
+              <text x="120" y="435" text-anchor="middle" font-size="12" fill="#9A3412">Outbound 60s checks</text>
+            </g>
+            <g class="node-box" data-info="ext">
+              <rect x="40" y="470" width="160" height="50" rx="24" fill="#F1F5F9" stroke="#475569" stroke-width="2" />
+              <text x="120" y="499" text-anchor="middle" font-size="13" font-weight="700" fill="#1E293B">Monitored URLs</text>
+            </g>
+
+            <path d="M 244 214 C 244 244, 120 244, 120 306" fill="none" stroke="#EA580C" stroke-width="2" marker-end="url(#m-orange)" />
+            <line x1="120" y1="450" x2="120" y2="468" stroke="#475569" stroke-width="2" marker-end="url(#m-dark)" />
+
+            <rect x="228" y="274" width="602" height="258" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2" />
+            <text x="242" y="294" font-size="12" font-weight="700" fill="#1E1B4B">Private Subnets · Amazon EKS (2x t3.large) &amp; RDS</text>
+
+            <g class="node-box" data-info="fe">
+              <rect x="244" y="308" width="168" height="52" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
+              <text x="328" y="331" text-anchor="middle" font-size="13" font-weight="700" fill="#78350F">Frontend (React)</text>
+              <text x="328" y="349" text-anchor="middle" font-size="12" fill="#92400E">Nginx · Path: /</text>
+            </g>
+            <g class="node-box" data-info="be">
+              <rect x="244" y="374" width="168" height="62" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
+              <text x="328" y="399" text-anchor="middle" font-size="13" font-weight="700" fill="#78350F">Backend (Go)</text>
+              <text x="328" y="418" text-anchor="middle" font-size="12" fill="#92400E">Deploys · Checks · Incidents</text>
+            </g>
+            <g class="node-box" data-info="ai">
+              <rect x="244" y="452" width="168" height="64" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
+              <text x="328" y="476" text-anchor="middle" font-size="13" font-weight="700" fill="#78350F">AI Service (Flask)</text>
+              <text x="328" y="495" text-anchor="middle" font-size="12" fill="#92400E">+ Ollama (llama3.2:1b)</text>
+            </g>
+            <g class="node-box" data-info="rds">
+              <rect x="444" y="374" width="174" height="62" rx="10" fill="#CCFBF1" stroke="#0D9488" stroke-width="2" />
+              <text x="531" y="400" text-anchor="middle" font-size="13" font-weight="700" fill="#134E4A">RDS PostgreSQL 16</text>
+              <text x="531" y="419" text-anchor="middle" font-size="12" fill="#115E59">SSL :5432 · Advisory Locks</text>
+            </g>
+            <g class="node-box" data-info="mon">
+              <rect x="444" y="452" width="174" height="64" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="2" />
+              <text x="531" y="477" text-anchor="middle" font-size="13" font-weight="700" fill="#14532D">Prometheus &amp; Grafana</text>
+              <text x="531" y="496" text-anchor="middle" font-size="12" fill="#166534">+ Alertmanager (/metrics)</text>
+            </g>
+            <g class="node-box" data-info="argo">
+              <rect x="444" y="308" width="174" height="52" rx="10" fill="#E0E7FF" stroke="#4338CA" stroke-width="2" />
+              <text x="531" y="331" text-anchor="middle" font-size="13" font-weight="700" fill="#1E1B4B">Argo CD</text>
+              <text x="531" y="349" text-anchor="middle" font-size="12" fill="#312E81">Syncs Helm manifests</text>
+            </g>
+            <g class="node-box" data-info="eso">
+              <rect x="642" y="308" width="174" height="62" rx="10" fill="#E0E7FF" stroke="#4338CA" stroke-width="2" />
+              <text x="729" y="333" text-anchor="middle" font-size="13" font-weight="700" fill="#1E1B4B">External Secrets</text>
+              <text x="729" y="352" text-anchor="middle" font-size="12" fill="#312E81">Pod Identity → K8s Secret</text>
+            </g>
+            <g class="node-box" data-info="lbc">
+              <rect x="642" y="388" width="174" height="62" rx="10" fill="#E0E7FF" stroke="#4338CA" stroke-width="2" />
+              <text x="729" y="413" text-anchor="middle" font-size="13" font-weight="700" fill="#1E1B4B">AWS LB Controller</text>
+              <text x="729" y="432" text-anchor="middle" font-size="12" fill="#312E81">Pod Identity → ALB</text>
+            </g>
+            <g class="node-box" data-info="iam">
+              <rect x="642" y="466" width="174" height="50" rx="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="2" />
+              <text x="729" y="495" text-anchor="middle" font-size="13" font-weight="700" fill="#7F1D1D">Terraform IAM Roles</text>
+            </g>
+
+            <line x1="200" y1="334" x2="242" y2="334" stroke="#EA580C" stroke-width="2" marker-end="url(#m-orange)" />
+            <path d="M 200 350 C 222 350, 222 405, 242 405" fill="none" stroke="#EA580C" stroke-width="2" marker-end="url(#m-orange)" />
+            <path d="M 200 362 C 216 362, 216 484, 242 484" fill="none" stroke="#EA580C" stroke-width="2" marker-end="url(#m-orange)" />
+            <line x1="244" y1="421" x2="202" y2="421" stroke="#475569" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#m-dark)" />
+            <line x1="328" y1="452" x2="328" y2="438" stroke="#475569" stroke-width="2" marker-end="url(#m-dark)" />
+            <line x1="412" y1="405" x2="442" y2="405" stroke="#0D9488" stroke-width="2" marker-end="url(#m-teal)" />
+            <path d="M 444 480 C 424 480, 424 424, 414 424" fill="none" stroke="#16A34A" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#m-green)" />
+            <path d="M 728 102 C 728 135, 580 135, 550 306" fill="none" stroke="#4338CA" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#m-blue)" />
+            <line x1="729" y1="214" x2="729" y2="306" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#m-red)" />
+          </svg>
+        </div>
+
+        <!-- TAB 2: RUNTIME FLOW -->
+        <div id="panel-runtime" class="tab-panel hidden">
+          <svg viewBox="0 0 860 440" style="width:100%;min-width:680px;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="r-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" /></marker>
+              <marker id="r-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#EA580C" /></marker>
+              <marker id="r-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0D9488" /></marker>
+            </defs>
+            <rect x="14" y="14" width="832" height="412" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" />
+            <text x="30" y="38" font-size="14" font-weight="700" fill="#1E293B">Three Things Happening Continuously When OpsPulse Is Live</text>
+
+            <rect x="28" y="56" width="804" height="114" rx="10" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.5" />
+            <text x="42" y="77" font-size="13" font-weight="700" fill="#9A3412">Flow A · User Browser Traffic (Path-Based Routing)</text>
+            <g class="node-box" data-info="browser">
+              <rect x="42" y="92" width="128" height="60" rx="28" fill="#F1F5F9" stroke="#475569" stroke-width="2" />
+              <text x="106" y="126" text-anchor="middle" font-size="13" font-weight="700" fill="#1E293B">User Browser</text>
+            </g>
+            <g class="node-box" data-info="cf">
+              <rect x="200" y="92" width="144" height="60" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="2" />
+              <text x="272" y="118" text-anchor="middle" font-size="13" font-weight="700" fill="#7C2D12">CloudFront</text>
+              <text x="272" y="137" text-anchor="middle" font-size="12" fill="#9A3412">ACM TLS Edge</text>
+            </g>
+            <g class="node-box" data-info="alb">
+              <rect x="374" y="92" width="134" height="60" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="2" />
+              <text x="441" y="118" text-anchor="middle" font-size="13" font-weight="700" fill="#7C2D12">ALB</text>
+              <text x="441" y="137" text-anchor="middle" font-size="12" fill="#9A3412">Splits URL path</text>
+            </g>
+            <g class="node-box" data-info="fe">
+              <rect x="554" y="88" width="260" height="68" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
+              <text x="684" y="110" text-anchor="middle" font-size="13" font-weight="700" fill="#78350F">EKS App Services</text>
+              <text x="684" y="129" text-anchor="middle" font-size="12" fill="#92400E">/ → Frontend · /api → Go Backend</text>
+              <text x="684" y="146" text-anchor="middle" font-size="12" fill="#92400E">/api/ai → Python AI Service</text>
+            </g>
+            <line x1="170" y1="122" x2="198" y2="122" stroke="#475569" stroke-width="2" marker-end="url(#r-dark)" />
+            <line x1="344" y1="122" x2="372" y2="122" stroke="#EA580C" stroke-width="2" marker-end="url(#r-orange)" />
+            <line x1="508" y1="122" x2="552" y2="122" stroke="#EA580C" stroke-width="2" marker-end="url(#r-orange)" />
+
+            <rect x="28" y="186" width="804" height="110" rx="10" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1.5" />
+            <text x="42" y="207" font-size="13" font-weight="700" fill="#115E59">Flow B · Every 60 Seconds: Automated Uptime Checks &amp; Auto-Incidents</text>
+            <g class="node-box" data-info="be">
+              <rect x="42" y="220" width="184" height="60" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
+              <text x="134" y="246" text-anchor="middle" font-size="13" font-weight="700" fill="#78350F">Backend Checker</text>
+              <text x="134" y="265" text-anchor="middle" font-size="12" fill="#92400E">Advisory lock + SSRF guard</text>
+            </g>
+            <g class="node-box" data-info="nat">
+              <rect x="260" y="220" width="136" height="60" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="2" />
+              <text x="328" y="246" text-anchor="middle" font-size="13" font-weight="700" fill="#7C2D12">NAT Gateway</text>
+              <text x="328" y="265" text-anchor="middle" font-size="12" fill="#9A3412">Private → Internet</text>
+            </g>
+            <g class="node-box" data-info="ext">
+              <rect x="428" y="220" width="150" height="60" rx="28" fill="#F1F5F9" stroke="#475569" stroke-width="2" />
+              <text x="503" y="246" text-anchor="middle" font-size="13" font-weight="700" fill="#1E293B">Monitored URLs</text>
+              <text x="503" y="265" text-anchor="middle" font-size="12" fill="#475569">HTTP GET probe</text>
+            </g>
+            <g class="node-box" data-info="rds">
+              <rect x="614" y="220" width="200" height="60" rx="10" fill="#CCFBF1" stroke="#0D9488" stroke-width="2" />
+              <text x="714" y="246" text-anchor="middle" font-size="13" font-weight="700" fill="#134E4A">RDS PostgreSQL</text>
+              <text x="714" y="265" text-anchor="middle" font-size="12" fill="#115E59">3 fails = Open Incident</text>
+            </g>
+            <line x1="226" y1="250" x2="258" y2="250" stroke="#475569" stroke-width="2" marker-end="url(#r-dark)" />
+            <line x1="396" y1="250" x2="426" y2="250" stroke="#475569" stroke-width="2" marker-end="url(#r-dark)" />
+            <line x1="578" y1="250" x2="612" y2="250" stroke="#0D9488" stroke-width="2" marker-end="url(#r-teal)" />
+
+            <rect x="28" y="312" width="804" height="100" rx="10" fill="#FEFCE8" stroke="#FDE047" stroke-width="1.5" />
+            <text x="42" y="333" font-size="13" font-weight="700" fill="#854D0E">Flow C · On-Demand AI Summaries (Release Notes, Postmortems, Failure Explanations)</text>
+            <g class="node-box" data-info="ai">
+              <rect x="42" y="346" width="210" height="52" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
+              <text x="147" y="370" text-anchor="middle" font-size="13" font-weight="700" fill="#78350F">AI Service (Flask)</text>
+              <text x="147" y="388" text-anchor="middle" font-size="12" fill="#92400E">/api/ai/release-notes · postmortem</text>
+            </g>
+            <g class="node-box" data-info="be">
+              <rect x="296" y="346" width="220" height="52" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
+              <text x="406" y="370" text-anchor="middle" font-size="13" font-weight="700" fill="#78350F">Reads Backend API</text>
+              <text x="406" y="388" text-anchor="middle" font-size="12" fill="#92400E">Deploys + 2h incident context</text>
+            </g>
+            <g class="node-box" data-info="ai">
+              <rect x="560" y="346" width="254" height="52" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
+              <text x="687" y="370" text-anchor="middle" font-size="13" font-weight="700" fill="#78350F">Ollama (llama3.2:1b)</text>
+              <text x="687" y="388" text-anchor="middle" font-size="12" fill="#92400E">Or instant rule-based fallback</text>
+            </g>
+            <line x1="252" y1="372" x2="294" y2="372" stroke="#475569" stroke-width="2" marker-end="url(#r-dark)" />
+            <line x1="516" y1="372" x2="558" y2="372" stroke="#475569" stroke-width="2" marker-end="url(#r-dark)" />
+          </svg>
+        </div>
+
+        <!-- TAB 3: CI/CD & GITOPS -->
+        <div id="panel-cicd" class="tab-panel hidden">
+          <svg viewBox="0 0 860 400" style="width:100%;min-width:680px;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="g-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" /></marker>
+              <marker id="g-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8" /></marker>
+            </defs>
+            <rect x="14" y="14" width="832" height="372" rx="12" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5" />
+            <text x="30" y="38" font-size="14" font-weight="700" fill="#1E3A8A">Step-by-Step: How Code Reaches Production &amp; Updates ShipLog</text>
+
+            <g class="node-box" data-info="dev">
+              <rect x="30" y="64" width="128" height="64" rx="28" fill="#F1F5F9" stroke="#475569" stroke-width="2" />
+              <text x="94" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#1E293B">1. Developer</text>
+              <text x="94" y="111" text-anchor="middle" font-size="12" fill="#475569">git push</text>
+            </g>
+            <g class="node-box" data-info="appRepo">
+              <rect x="190" y="64" width="174" height="64" rx="10" fill="#1E293B" stroke="#0F172A" stroke-width="2" />
+              <text x="277" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">2. opspulse-app</text>
+              <text x="277" y="111" text-anchor="middle" font-size="12" fill="#CBD5E1">Source code repo</text>
+            </g>
+            <g class="node-box" data-info="gha">
+              <rect x="400" y="56" width="234" height="80" rx="10" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2" />
+              <text x="517" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="#1E3A8A">3. GitHub Actions CI</text>
+              <text x="517" y="101" text-anchor="middle" font-size="12" fill="#1E40AF">Gitleaks · Go/Py/React Tests</text>
+              <text x="517" y="120" text-anchor="middle" font-size="12" fill="#1E40AF">Trivy Scan · Docker Build</text>
+            </g>
+            <g class="node-box" data-info="ecr">
+              <rect x="668" y="64" width="160" height="64" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="2" />
+              <text x="748" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#7C2D12">4. Amazon ECR</text>
+              <text x="748" y="111" text-anchor="middle" font-size="12" fill="#9A3412">GitHub OIDC Push</text>
+            </g>
+            <g class="node-box" data-info="gitops">
+              <rect x="400" y="176" width="234" height="66" rx="10" fill="#1E293B" stroke="#0F172A" stroke-width="2" />
+              <text x="517" y="205" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">5. opspulse-gitops</text>
+              <text x="517" y="224" text-anchor="middle" font-size="12" fill="#CBD5E1">Bot updates Helm image tags</text>
+            </g>
+            <g class="node-box" data-info="argo">
+              <rect x="668" y="176" width="160" height="66" rx="10" fill="#E0E7FF" stroke="#4338CA" stroke-width="2" />
+              <text x="748" y="205" text-anchor="middle" font-size="13" font-weight="700" fill="#1E1B4B">6. Argo CD</text>
+              <text x="748" y="224" text-anchor="middle" font-size="12" fill="#312E81">Syncs to EKS</text>
+            </g>
+            <g class="node-box" data-info="be">
+              <rect x="30" y="280" width="334" height="72" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
+              <text x="197" y="308" text-anchor="middle" font-size="13" font-weight="700" fill="#78350F">7. OpsPulse ShipLog (POST /api/deploys)</text>
+              <text x="197" y="328" text-anchor="middle" font-size="12" fill="#92400E">CI notifies OpsPulse via CloudFront with Bearer token</text>
+            </g>
+            <g class="node-box" data-info="fe">
+              <rect x="480" y="280" width="348" height="72" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
+              <text x="654" y="308" text-anchor="middle" font-size="13" font-weight="700" fill="#78350F">Live EKS Pods Updated</text>
+              <text x="654" y="328" text-anchor="middle" font-size="12" fill="#92400E">Pulls new images from ECR and rolls out cleanly</text>
+            </g>
+
+            <line x1="158" y1="96" x2="188" y2="96" stroke="#475569" stroke-width="2" marker-end="url(#g-dark)" />
+            <line x1="364" y1="96" x2="398" y2="96" stroke="#1D4ED8" stroke-width="2" marker-end="url(#g-blue)" />
+            <line x1="634" y1="96" x2="666" y2="96" stroke="#1D4ED8" stroke-width="2" marker-end="url(#g-blue)" />
+            <line x1="517" y1="136" x2="517" y2="174" stroke="#1D4ED8" stroke-width="2" marker-end="url(#g-blue)" />
+            <line x1="634" y1="209" x2="666" y2="209" stroke="#1D4ED8" stroke-width="2" marker-end="url(#g-blue)" />
+            <line x1="748" y1="242" x2="748" y2="278" stroke="#1D4ED8" stroke-width="2" marker-end="url(#g-blue)" />
+            <path d="M 432 136 C 432 230, 197 220, 197 278" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#g-blue)" />
+          </svg>
+        </div>
+
+        <!-- TAB 4: IAM, SECRETS & MONITORING -->
+        <div id="panel-iam" class="tab-panel hidden">
+          <svg viewBox="0 0 860 420" style="width:100%;min-width:680px;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="i-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626" /></marker>
+              <marker id="i-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" /></marker>
+            </defs>
+            <rect x="14" y="14" width="832" height="392" rx="12" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1.5" />
+            <text x="30" y="38" font-size="14" font-weight="700" fill="#881337">Terraform IAM Roles, Pod Identities, Secrets &amp; Observability</text>
+
+            <g class="node-box" data-info="iam">
+              <rect x="30" y="58" width="250" height="58" rx="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="2" />
+              <text x="155" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#7F1D1D">GitHub OIDC Role</text>
+              <text x="155" y="102" text-anchor="middle" font-size="12" fill="#991B1B">ECR push only (no static keys)</text>
+            </g>
+            <g class="node-box" data-info="iam">
+              <rect x="30" y="130" width="250" height="66" rx="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="2" />
+              <text x="155" y="155" text-anchor="middle" font-size="13" font-weight="700" fill="#7F1D1D">Cluster, Node &amp; Admin Roles</text>
+              <text x="155" y="174" text-anchor="middle" font-size="12" fill="#991B1B">Worker · CNI · ECR read · SSM</text>
+            </g>
+            <g class="node-box" data-info="lbc">
+              <rect x="30" y="212" width="250" height="58" rx="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="2" />
+              <text x="155" y="237" text-anchor="middle" font-size="13" font-weight="700" fill="#7F1D1D">Pod Identity: LB Controller</text>
+              <text x="155" y="256" text-anchor="middle" font-size="12" fill="#991B1B">Allows creating/updating ALBs</text>
+            </g>
+            <g class="node-box" data-info="eso">
+              <rect x="30" y="286" width="250" height="58" rx="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="2" />
+              <text x="155" y="311" text-anchor="middle" font-size="13" font-weight="700" fill="#7F1D1D">Pod Identity: External Secrets</text>
+              <text x="155" y="330" text-anchor="middle" font-size="12" fill="#991B1B">Read-only access to opspulse/*</text>
+            </g>
+
+            <g class="node-box" data-info="ecr">
+              <rect x="340" y="58" width="210" height="58" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="2" />
+              <text x="445" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#7C2D12">Amazon ECR</text>
+              <text x="445" y="102" text-anchor="middle" font-size="12" fill="#9A3412">Container Image Registry</text>
+            </g>
+            <g class="node-box" data-info="argo">
+              <rect x="340" y="130" width="210" height="66" rx="10" fill="#E0E7FF" stroke="#4338CA" stroke-width="2" />
+              <text x="445" y="158" text-anchor="middle" font-size="13" font-weight="700" fill="#1E1B4B">EKS Cluster (2x t3.large)</text>
+              <text x="445" y="178" text-anchor="middle" font-size="12" fill="#312E81">Access Entry for Admins</text>
+            </g>
+            <g class="node-box" data-info="lbc">
+              <rect x="340" y="212" width="210" height="58" rx="10" fill="#E0E7FF" stroke="#4338CA" stroke-width="2" />
+              <text x="445" y="237" text-anchor="middle" font-size="13" font-weight="700" fill="#1E1B4B">AWS LB Controller</text>
+              <text x="445" y="256" text-anchor="middle" font-size="12" fill="#312E81">Syncs Ingress → ALB</text>
+            </g>
+            <g class="node-box" data-info="eso">
+              <rect x="340" y="286" width="210" height="58" rx="10" fill="#E0E7FF" stroke="#4338CA" stroke-width="2" />
+              <text x="445" y="311" text-anchor="middle" font-size="13" font-weight="700" fill="#1E1B4B">External Secrets (ESO)</text>
+              <text x="445" y="330" text-anchor="middle" font-size="12" fill="#312E81">Pulls opspulse/* secrets</text>
+            </g>
+
+            <g class="node-box" data-info="alb">
+              <rect x="606" y="212" width="224" height="58" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="2" />
+              <text x="718" y="237" text-anchor="middle" font-size="13" font-weight="700" fill="#7C2D12">Public ALB</text>
+              <text x="718" y="256" text-anchor="middle" font-size="12" fill="#9A3412">Auto-managed by K8s</text>
+            </g>
+            <g class="node-box" data-info="sm">
+              <rect x="606" y="286" width="224" height="58" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
+              <text x="718" y="311" text-anchor="middle" font-size="13" font-weight="700" fill="#78350F">K8s Secret → Backend</text>
+              <text x="718" y="330" text-anchor="middle" font-size="12" fill="#92400E">DB creds + DEPLOY_API_TOKEN</text>
+            </g>
+            <g class="node-box" data-info="mon">
+              <rect x="606" y="58" width="224" height="138" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="2" />
+              <text x="718" y="86" text-anchor="middle" font-size="13" font-weight="700" fill="#14532D">Prometheus &amp; Grafana</text>
+              <text x="718" y="108" text-anchor="middle" font-size="12" fill="#166534">+ Alertmanager</text>
+              <text x="718" y="134" text-anchor="middle" font-size="12" fill="#166534">Scrapes /metrics:</text>
+              <text x="718" y="153" text-anchor="middle" font-size="12" fill="#166534">service_up · checks_total</text>
+              <text x="718" y="172" text-anchor="middle" font-size="12" fill="#166534">incidents_open · ai_requests</text>
+            </g>
+
+            <line x1="280" y1="87" x2="338" y2="87" stroke="#DC2626" stroke-width="2" marker-end="url(#i-red)" />
+            <line x1="280" y1="163" x2="338" y2="163" stroke="#DC2626" stroke-width="2" marker-end="url(#i-red)" />
+            <line x1="280" y1="241" x2="338" y2="241" stroke="#DC2626" stroke-width="2" marker-end="url(#i-red)" />
+            <line x1="280" y1="315" x2="338" y2="315" stroke="#DC2626" stroke-width="2" marker-end="url(#i-red)" />
+            <line x1="550" y1="241" x2="604" y2="241" stroke="#475569" stroke-width="2" marker-end="url(#i-dark)" />
+            <line x1="550" y1="315" x2="604" y2="315" stroke="#475569" stroke-width="2" marker-end="url(#i-dark)" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label-cap">Component Inspector</div>
+        <h2 id="info-title" class="info-title">Click any box in the diagram</h2>
+        <p id="info-summary" class="info-summary">
+          Click any service, AWS resource, or GitHub repo on the left to read a plain-English explanation of what it does.
+        </p>
+        <div id="info-points-wrap" class="hidden">
+          <div class="label-cap">Key Facts</div>
+          <ul id="info-points" class="info-list"></ul>
+        </div>
+        <div class="pitch">
+          <div class="label-cap" style="margin-bottom:6px;">60-Second Explanation</div>
+          OpsPulse is a DevOps portal (deploys, uptime checks, and incidents) running on AWS EKS. Code pushed to GitHub is scanned and built by GitHub Actions, pushed to ECR via OIDC, synced to EKS via Argo CD, and logged back into OpsPulse's own deploy tracker. Live traffic enters through CloudFront and an ALB into private EKS pods backed by RDS PostgreSQL and a local Ollama LLM.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INFO = {
+      dev: { title: "Developer", summary: "An engineer pushing code changes to opspulse-app.", points: ["Triggers automated CI checks on every push.", "Needs no direct kubectl or AWS console access for releases."] },
+      appRepo: { title: "GitHub: opspulse-app", summary: "This repository holding the React frontend, Go backend, and Python Flask AI service.", points: ["frontend/: React + Vite served by non-root Nginx", "backend/: Go API + 60s uptime checker", "ai-service/: Flask + gunicorn talking to Ollama"] },
+      gha: { title: "GitHub Actions CI", summary: "Tests, security-scans, builds Docker images, updates GitOps tags, and logs the deploy.", points: ["Runs Gitleaks, unit tests, Trivy scan, and Docker build.", "Uses GitHub OIDC for AWS ECR (zero static AWS keys).", "Updates opspulse-gitops and sends POST /api/deploys to OpsPulse."] },
+      gitops: { title: "GitHub: opspulse-gitops", summary: "Separate repo holding Kubernetes Helm values and image tags.", points: ["Separates app code from deployment state.", "Argo CD watches this repo so CI never touches EKS directly."] },
+      browser: { title: "User Browser", summary: "Engineers viewing the OpsPulse dashboard (Overview, Status, Deploys, Incidents).", points: ["Polls the API every 15 seconds.", "Connects over HTTPS through CloudFront."] },
+      cf: { title: "CloudFront + ACM", summary: "AWS global CDN and TLS termination in front of the app.", points: ["Terminates HTTPS with an ACM certificate.", "Also forwards CI's POST /api/deploys call to the backend."] },
+      ecr: { title: "Amazon ECR", summary: "Private container registry holding Frontend, Backend, and AI images.", points: ["GitHub Actions pushes images using an OIDC role.", "EKS nodes pull images using the Node IAM Role."] },
+      sm: { title: "AWS Secrets Manager", summary: "Encrypted secret store under opspulse/*.", points: ["Holds RDS DB credentials and DEPLOY_API_TOKEN.", "Synced into Kubernetes by External Secrets Operator."] },
+      alb: { title: "Application Load Balancer (ALB)", summary: "Lives in Public Subnets and routes HTTPS traffic by URL path.", points: ["/ -> Frontend (React + Nginx)", "/api/* -> Backend (Go)", "/api/ai/* -> AI Service (Flask)", "Managed automatically by AWS Load Balancer Controller."] },
+      nat: { title: "NAT Gateway", summary: "Lets private EKS pods make outbound internet requests.", points: ["Used by the backend's 60s uptime checker to reach external sites.", "Keeps EKS nodes private and unreachable directly from the internet."] },
+      ext: { title: "Monitored External URLs", summary: "Websites and endpoints tracked by StatusPing.", points: ["Probed every 60s (20s in local Docker Compose).", "SSRF guard blocks link-local IPs like 169.254.169.254."] },
+      fe: { title: "Frontend (React + Nginx)", summary: "Serves the single-page dashboard UI as a non-root container on port 8080.", points: ["Displays DORA metrics, service uptime, deploys, and incidents."] },
+      be: { title: "Backend (Go)", summary: "Core API and 60s uptime checker built as a non-root distroless Go binary.", points: ["ShipLog: deploy tracking & DORA metrics.", "StatusPing: 60s HTTP checks using a Postgres advisory lock across replicas.", "IncidentBoard: auto-opens incidents after 3 failed checks and auto-resolves on recovery."] },
+      ai: { title: "AI Service (Flask) + Ollama (llama3.2:1b)", summary: "Generates release notes, postmortem drafts, and failure explanations.", points: ["Reads deploy/incident context from the Go backend.", "Calls local Ollama (llama3.2:1b) and falls back to rule-based answers if Ollama is down."] },
+      rds: { title: "RDS PostgreSQL 16", summary: "Managed Postgres database in Private Subnets.", points: ["Connected over SSL on port 5432.", "Stores services, 7 days of checks, deployments, incidents, and advisory locks."] },
+      argo: { title: "Argo CD", summary: "GitOps controller running inside EKS.", points: ["Pulls opspulse-gitops and syncs new pod versions onto EKS automatically."] },
+      lbc: { title: "AWS Load Balancer Controller", summary: "Uses EKS Pod Identity to provision and update the public ALB.", points: ["Translates Kubernetes Ingress rules into ALB target groups."] },
+      eso: { title: "External Secrets Operator (ESO)", summary: "Syncs opspulse/* secrets from AWS Secrets Manager into Kubernetes Secrets.", points: ["Injects DB credentials and DEPLOY_API_TOKEN into Backend pods."] },
+      mon: { title: "Prometheus, Grafana & Alertmanager", summary: "Observability stack scraping /metrics from OpsPulse.", points: ["Tracks opspulse_service_up, opspulse_checks_total, opspulse_deploys_total, opspulse_incidents_open, and AI requests."] },
+      iam: { title: "Terraform-Managed IAM & Access", summary: "Least-privilege AWS roles created by Terraform.", points: ["GitHub OIDC (ECR push only), EKS cluster/node roles, Pod Identities for LB Controller & ESO, and Admin Access Entries."] }
+    };
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('panel-' + tabId).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabId);
+      });
+    }
+
+    document.querySelectorAll('.node-box').forEach(node => {
+      node.addEventListener('click', () => {
+        document.querySelectorAll('.node-selected').forEach(el => el.classList.remove('node-selected'));
+        const rect = node.querySelector('rect');
+        if (rect) rect.classList.add('node-selected');
+        const data = INFO[node.dataset.info];
+        if (!data) return;
+        document.getElementById('info-title').textContent = data.title;
+        document.getElementById('info-summary').textContent = data.summary;
+        const list = document.getElementById('info-points');
+        list.innerHTML = '';
+        data.points.forEach(pt => {
+          const li = document.createElement('li');
+          li.textContent = pt;
+          list.appendChild(li);
+        });
+        document.getElementById('info-points-wrap').classList.remove('hidden');
+      });
+    });
+  </script>
+</body>
+</html>
