@@ -1,22 +1,60 @@
-# OpsPulse
+# OpsPulse — Unified DevOps Control Plane
 
-One small app that combines three everyday DevOps tools:
+One compact, Kubernetes-ready app that combines three everyday DevOps tools in a single stack:
 
 | Module | What it does |
 |---|---|
-| **ShipLog** (deploys) | CI posts every deployment. The app shows history, DORA-style stats and AI release notes. |
-| **StatusPing** (status) | The backend checks your URLs on an interval and shows uptime, latency and errors. |
-| **IncidentBoard** (incidents) | After 3 failed checks in a row an incident opens automatically, and it auto-resolves when the service recovers. Each incident lists deploys from the 2 hours before it, and the AI drafts a postmortem. |
+| **ShipLog** (deploys) | CI posts every deployment. The app shows history, DORA-style stats, and AI release notes. |
+| **StatusPing** (status) | The Go backend checks your URLs on an interval and tracks uptime, latency, and errors. |
+| **IncidentBoard** (incidents) | After 3 failed checks in a row an incident opens automatically, and auto-resolves when the service recovers. Each incident lists deploys from the 2 hours before it, and the AI drafts a postmortem. |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["Frontend (React + Vite / Nginx)"] -->|"/api/*"| BE["Backend (Go + pgx + Prometheus)"]
+    UI -->|"/api/ai/*"| AI["AI Service (Flask + Gunicorn)"]
+    BE -->|"SQL + Advisory Locks"| PG[("PostgreSQL 16")]
+    BE -->|"HTTP Health Checks (SSRF-guarded)"| TARGETS["Monitored URLs"]
+    AI -->|"Reads Deploys & Incidents"| BE
+    AI -->|"Optional LLM / Rule Fallback"| OLL["Ollama (llama3.2:1b)"]
+```
 
 ## Services
 
 | Folder | Stack | Port | Image |
 |---|---|---|---|
-| `frontend/` | React + Vite, served by non-root Nginx | 8080 (compose: 3000) | `nginx-unprivileged` |
-| `backend/` | Go, pgx, Prometheus client | 8080 | distroless, non-root |
-| `ai-service/` | Python Flask + gunicorn, calls Ollama | 5000 | python slim, non-root |
+| `frontend/` | React 19 + Vite, served by non-root Nginx | 8080 (compose: 3000) | `nginx-unprivileged` |
+| `backend/` | Go 1.26, `pgx/v5`, Prometheus client | 8080 | distroless, non-root |
+| `ai-service/` | Python Flask + Gunicorn, calls Ollama | 5000 | python slim, non-root |
 | — | PostgreSQL 16 (RDS on AWS) | 5432 | `postgres:16-alpine` locally |
 | — | Ollama `llama3.2:1b` (optional) | 11434 | `ollama/ollama` |
+
+## Repository Structure
+
+```text
+opspulse-app/
+├── backend/
+│   ├── checker.go         # Interval uptime checker with link-local SSRF guard
+│   ├── config.go          # Environment configuration & Postgres DSN builder
+│   ├── db.go              # pgx pool, advisory locks, and schema bootstrap
+│   ├── handlers.go        # REST API + bearer-authenticated deploy ingestion
+│   ├── metrics.go         # Prometheus gauges/counters
+│   ├── schema.sql         # PostgreSQL schema
+│   ├── main_test.go       # Unit tests (config, SSRF guard)
+│   └── Dockerfile         # Multi-stage distroless non-root Go build
+├── ai-service/
+│   ├── app.py             # Release notes, postmortem, and failure explainer API
+│   ├── test_app.py        # Pytest suite
+│   └── Dockerfile         # Non-root Python slim image
+├── frontend/
+│   ├── src/               # React UI (ShipLog, StatusPing, IncidentBoard)
+│   ├── nginx/             # Reverse proxy config template
+│   └── Dockerfile         # Non-root nginx-unprivileged build
+└── docker-compose.yml     # Local orchestration with optional `ai` profile
+```
 
 ## Run locally
 
